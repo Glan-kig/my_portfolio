@@ -7,11 +7,12 @@ from dotenv import load_dotenv
 load_dotenv()
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = os.environ.get("PROJECT_NAME", "Excellence API")
+    PROJECT_NAME: str = os.environ.get("PROJECT_NAME", "Vlan API")
     VERSION: str = os.environ.get("VERSION", "1.0.0")
     API_V1_STR: str = os.environ.get("API_V1_STR", "/api/v1")
 
     SECRET_KEY: str = os.environ.get("SECRET_KEY", "")
+    ALGORITHM: str = os.environ.get("ALGORITHM", "HS256")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 jours
 
     BACKEND_CORS_ORIGINS: List[str] = [
@@ -41,7 +42,7 @@ class Settings(BaseSettings):
             return [origin.strip() for origin in v.split(",")]
         return v
 
-    ASYNC_DATABASE_URL = os.environ.get(
+    ASYNC_DATABASE_URL: str = os.environ.get(
         "ASYNC_DATABASE_URL", 
         "postgresql+asyncpg://postgres:postgres@localhost:5432/portfolio",
     )
