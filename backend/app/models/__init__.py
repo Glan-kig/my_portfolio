@@ -7,6 +7,7 @@ from app.models.experience import Experience
 from app.models.skill import Skill
 from app.models.profile import Profile
 from app.models.contact import Contact
+from app.models.certification import Certification
 
 
 __all__ = [
@@ -19,4 +20,5 @@ __all__ = [
     "Skill",
     "Profile",
     "Contact",
+    "Certification",
 ]

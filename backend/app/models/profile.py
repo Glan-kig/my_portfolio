@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from app.models.hobby import Hobby
     from app.models.language import Language
     from app.models.skill import Skill
+    from app.models.certification import Certification
 
 
 class Profile(Base):
@@ -67,5 +68,8 @@ class Profile(Base):
         back_populates="profile", cascade="all, delete-orphan"
     )
     contacts: Mapped[list["Contact"]] = relationship(
+        back_populates="profile", cascade="all, delete-orphan"
+    )
+    certifications: Mapped[list["Certification"]] = relationship(
         back_populates="profile", cascade="all, delete-orphan"
     )
