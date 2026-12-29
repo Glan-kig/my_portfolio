@@ -3,3 +3,5 @@ __pycache__
 .env
 .dockerignore
 openai.json
+.coverage
+.pytest_cache
