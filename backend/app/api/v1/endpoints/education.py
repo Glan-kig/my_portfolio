@@ -17,9 +17,10 @@ router = APIRouter()
 async def list_educations(
     db: AsyncSession = Depends(get_db)
 ) -> Any:
-    return await db.execute(
+    result = await db.execute(
         select(Education).order_by(Education.start_date.desc())
-    ).scalars().all()
+    )
+    return result.scalars().all()
 
 
 @router.post("", response_model=EducationRead, status_code=status.HTTP_201_CREATED)
@@ -36,7 +37,7 @@ async def create_education(
     try:
         await db.commit()
     except IntegrityError:
-        db.rollback()
+        await db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Cette formation existe déjà"
@@ -52,12 +53,13 @@ async def update_education(
     current_admin: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ) -> Any:
-    edu = await db.execute(
+    result = await db.execute(
         select(Education).where(
             Education.id == education_id, 
             Education.profile_id == current_admin.profile.id
         )
-    ).scalar_one_or_none()
+    )
+    edu = result.scalar_one_or_none()
 
     if not edu:
         raise HTTPException(
@@ -88,12 +90,13 @@ async def delete_education(
     current_admin: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    edu = await db.execute(
+    result = await db.execute(
         select(Education).where(
             Education.id == education_id, 
             Education.profile_id == current_admin.profile.id
         )
-    ).scalar_one_or_none()
+    )
+    edu = result.scalar_one_or_none()
 
     if not edu:
         raise HTTPException(

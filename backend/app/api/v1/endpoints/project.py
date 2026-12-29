@@ -24,7 +24,8 @@ async def list_projects(
         stmt = stmt.where(Project.is_featured == featured)
     if skill:
         stmt = stmt.join(Project.skills).where(Skill.name.ilike(skill))
-    return await db.execute(stmt.order_by(Project.created_at.desc())).scalars().unique().all()
+    result = await db.execute(stmt.order_by(Project.created_at.desc()))
+    return result.scalars().unique().all()
 
 
 @router.get("/{slug}", response_model=ProjectRead)
@@ -32,11 +33,12 @@ async def get_project_by_slug(
     slug: str, 
     db: AsyncSession = Depends(get_db)
 ) -> Any:
-    project = await db.execute(
+    result = await db.execute(
         select(Project)
         .options(selectinload(Project.skills))
         .where(Project.slug == slug)
-    ).scalar_one_or_none()
+    )
+    project = result.scalar_one_or_none()
 
     if not project:
         raise HTTPException(
@@ -54,20 +56,26 @@ async def create_project(
 ) -> Any:
 
     profile_id = current_admin.profile.id
+    result = await db.execute(
+        select(Project)
+        .options(selectinload(Project.skills))
+        .where(Project.slug == payload.slug)
+    )
 
-    if await db.execute(select(Project).where(Project.slug == payload.slug)).scalar_one_or_none():
+    if result.scalar_one_or_none():
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, 
             detail="Ce slug existe déjà."
         )
 
     if payload.experience_id is not None:
-        exp = await db.execute(
+        result = await db.execute(
             select(Experience).where(
                 Experience.id == payload.experience_id,
                 Experience.profile_id == profile_id,
             )
-        ).scalar_one_or_none()
+        )
+        exp = result.scalar_one_or_none()
         if not exp:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, 
@@ -78,16 +86,23 @@ async def create_project(
     project = Project(**data, profile_id=profile_id)
 
     if payload.skill_ids:
-        project.skills = await db.execute(
+        result = await db.execute(
             select(Skill).where(
                 Skill.id.in_(payload.skill_ids),
                 Skill.profile_id == profile_id,
             )
-        ).scalars().all()
+        )
+        project.skills = result.scalars().all()
 
     db.add(project)
     await db.commit()
-    await db.refresh(project)
+
+    result = await db.execute(
+        select(Project)
+        .options(selectinload(Project.skills))
+        .where(Project.id == project.id)
+    )
+    project = result.scalar_one()
     return project
 
 
@@ -99,11 +114,12 @@ async def update_project(
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     profile_id = current_admin.profile.id
-    project = await db.execute(
+    result = await db.execute(
         select(Project)
         .options(selectinload(Project.skills))
         .where(Project.id == project_id, Project.profile_id == profile_id)
-    ).scalar_one_or_none()
+    )
+    project = result.scalar_one_or_none()
 
     if not project:
         raise HTTPException(
@@ -115,9 +131,10 @@ async def update_project(
     skill_ids = data.pop("skill_ids", None)
 
     if "slug" in data and data["slug"] != project.slug:
-        exists = await db.execute(
+        result = await db.execute(
             select(Project).where(Project.slug == data["slug"])
-        ).scalar_one_or_none()
+        )
+        exists = result.scalar_one_or_none()
 
         if exists:
             raise HTTPException(
@@ -126,12 +143,13 @@ async def update_project(
             )
 
     if "experience_id" in data and data["experience_id"] is not None:
-        exp = await db.execute(
+        result = await db.execute(
             select(Experience).where(
                 Experience.id == data["experience_id"],
                 Experience.profile_id == profile_id,
             )
-        ).scalar_one_or_none()
+        )
+        exp = result.scalar_one_or_none()
 
         if not exp:
             raise HTTPException(
@@ -143,12 +161,13 @@ async def update_project(
         setattr(project, field, value)
 
     if skill_ids is not None:
-        project.skills = await db.execute(
+        result = await db.execute(
             select(Skill).where(
                 Skill.id.in_(skill_ids),
                 Skill.profile_id == profile_id,
             )
-        ).scalars().all()
+        )
+        project.skills = result.scalars().all()
 
     await db.commit()
     await db.refresh(project)
@@ -161,12 +180,13 @@ async def delete_project(
     current_admin: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    project = await db.execute(
+    result = await db.execute(
         select(Project).where(
             Project.id == project_id,
             Project.profile_id == current_admin.profile.id,
         )
-    ).scalar_one_or_none()
+    )
+    project = result.scalar_one_or_none()
 
     if not project:
         raise HTTPException(

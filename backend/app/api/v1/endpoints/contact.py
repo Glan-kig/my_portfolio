@@ -17,7 +17,8 @@ async def send_contact_message(
     payload: ContactCreate, 
     db: AsyncSession = Depends(get_db)
 ) -> Any:
-    profile = await db.execute(select(Profile)).scalar_one_or_none()
+    result = await db.execute(select(Profile))
+    profile = result.scalar_one_or_none()
     if not profile:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, 
@@ -43,7 +44,8 @@ async def list_contacts(
     stmt = select(Contact).where(Contact.profile_id == current_admin.profile.id)
     if unread_only:
         stmt = stmt.where(Contact.is_read.is_(False))
-    return await db.execute(stmt.order_by(Contact.created_at.desc())).scalars().all()
+    result = await db.execute(stmt.order_by(Contact.created_at.desc()))
+    return result.scalars().all()
 
 
 @router.patch("/{contact_id}", response_model=ContactRead)
@@ -53,12 +55,13 @@ async def mark_contact_read(
     current_admin: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    contact = await db.execute(
+    result = await db.execute(
         select(Contact).where(
             Contact.id == contact_id,
             Contact.profile_id == current_admin.profile.id,
         )
-    ).scalar_one_or_none()
+    )
+    contact = result.scalar_one_or_none()
     if not contact:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, 
@@ -77,12 +80,14 @@ async def delete_contact(
     current_admin: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    contact = await db.execute(
+    result = await db.execute(
         select(Contact).where(
             Contact.id == contact_id,
             Contact.profile_id == current_admin.profile.id,
         )
-    ).scalar_one_or_none()
+    )
+    contact = result.scalar_one_or_none()
+
     if not contact:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, 

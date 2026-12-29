@@ -16,10 +16,11 @@ router = APIRouter()
 async def list_skills(
     db: AsyncSession = Depends(get_db)
 ) -> Any:
-    return await db.execute(
+    result = await db.execute(
         select(Skill).order_by(
             Skill.category, Skill.name
-        )).scalars().all()
+        ))
+    return result.scalars().all()
 
 
 @router.post("", response_model=SkillRead, status_code=status.HTTP_201_CREATED)
@@ -52,9 +53,10 @@ async def update_skill(
     current_admin: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ) -> Any:
-    skill = await db.execute(
+    result = await db.execute(
         select(Skill).where(Skill.id == skill_id, Skill.profile_id == current_admin.profile.id)
-    ).scalar_one_or_none()
+    )
+    skill = result.scalar_one_or_none()
 
     if not skill:
         raise HTTPException(
@@ -75,9 +77,10 @@ async def delete_skill(
     current_admin: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    skill = await db.execute(
+    result = await db.execute(
         select(Skill).where(Skill.id == skill_id, Skill.profile_id == current_admin.profile.id)
-    ).scalar_one_or_none()
+    )
+    skill = result.scalar_one_or_none()
     if not skill:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, 

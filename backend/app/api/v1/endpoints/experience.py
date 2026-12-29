@@ -16,9 +16,10 @@ router = APIRouter()
 async def list_experiences(
     db: AsyncSession = Depends(get_db)
 ) -> Any:
-    return await db.execute(
+    result = await db.execute(
         select(Experience).order_by(Experience.start_date.desc())
-    ).scalars().all()
+    )
+    return result.scalars().all()
 
 
 @router.post("", response_model=ExperienceRead, status_code=status.HTTP_201_CREATED)
@@ -45,12 +46,13 @@ async def update_experience(
     current_admin: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ) -> Any:
-    exp = await db.execute(
+    result = await db.execute(
         select(Experience).where(
             Experience.id == experience_id,
             Experience.profile_id == current_admin.profile.id,
         )
-    ).scalar_one_or_none()
+    )
+    exp = result.scalar_one_or_none()
 
     if not exp:
         raise HTTPException(
@@ -81,12 +83,13 @@ async def delete_experience(
     current_admin: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    exp = await db.execute(
+    result = await db.execute(
         select(Experience).where(
             Experience.id == experience_id,
             Experience.profile_id == current_admin.profile.id,
         )
-    ).scalar_one_or_none()
+    )
+    exp = result.scalar_one_or_none()
     if not exp:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, 

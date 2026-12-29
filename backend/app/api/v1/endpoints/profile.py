@@ -22,7 +22,7 @@ async def get_public_portfolio(
     db: AsyncSession = Depends(get_db)
 ) -> Any:
 
-    profile = await db.execute(
+    result = await db.execute(
         select(Profile).options(
             selectinload(Profile.experiences),
             selectinload(Profile.projects).selectinload(Project.skills),
@@ -30,8 +30,10 @@ async def get_public_portfolio(
             selectinload(Profile.languages),
             selectinload(Profile.hobbies),
             selectinload(Profile.educations),
+            selectinload(Profile.certifications),
         )
-    ).scalar_one_or_none()
+    )
+    profile = result.scalar_one_or_none()
 
     if not profile:
         raise HTTPException(

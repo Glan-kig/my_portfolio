@@ -22,21 +22,18 @@ async def get_current_admin(
         headers={"WWW-Authenticate": "Bearer"},
     )
 
-    try:
-        user_id = decode_access_token(credentiials)
-    
-        user = await db.execute(
-            select(User)
-            .options(selectinload(User.profile))
-            .where(User.id == user_id)
-        ).scalar_one_or_none()
-    
-        if user is None or not user.is_active:
-            raise credentiials_exception
+    user_id = decode_access_token(credentiials)
 
-        return user
-    
-    except:
-        return credentiials_exception
+    result = await db.execute(
+        select(User)
+        .options(selectinload(User.profile))
+        .where(User.id == user_id)
+    )
+    user = result.scalar_one_or_none()
+
+    if user is None or not user.is_active:
+        raise credentiials_exception
+
+    return user
     
     

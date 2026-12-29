@@ -16,9 +16,10 @@ router = APIRouter()
 async def list_certifications(
     db: AsyncSession = Depends(get_db)
 ) -> Any:
-    return await db.execute(
+    result = await db.execute(
         select(Certification).order_by(Certification.issue_date.desc())
-    ).scalars().all()
+    )
+    return result.scalars().all()
 
 
 @router.post("", response_model=CertificationRead, status_code=status.HTTP_201_CREATED)
@@ -27,9 +28,15 @@ async def create_certification(
     current_admin: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ) -> Any:
+    data = payload.model_dump(mode="python", exclude_unset=True)
+    for field in ("credential_url", "file_url"):
+        value = data.get(field)
+        if value is not None:
+            data[field] = str(value)
+
     cert = Certification(
-        **payload.model_dump(mode="json"),
-        profile_id=current_admin.profile.id,
+        **data, 
+        profile_id=current_admin.profile.id
     )
     db.add(cert)
     await db.commit()
@@ -44,25 +51,30 @@ async def update_certification(
     current_admin: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ) -> Any:
-    cert = await db.execute(
+    result = await db.execute(
         select(Certification).where(
             Certification.id == certification_id,
             Certification.profile_id == current_admin.profile.id,
         )
-    ).scalar_one_or_none()
+    )
+    cert = result.scalar_one_or_none()
 
     if not cert:
         raise HTTPException(
-            status_code=404, 
+            status_code=status.HTTP_404_NOT_FOUND, 
             detail="Certification introuvable."
         )
 
-    data = payload.model_dump(mode="json", exclude_unset=True)
+    data = payload.model_dump(mode="python", exclude_unset=True)
+    for field in ("credential_url", "file_url"):
+        value = data.get(field)
+        if value is not None:
+            data[field] = str(value)
     new_issue = data.get("issue_date", cert.issue_date)
     new_exp = data.get("expiration_date", cert.expiration_date)
     if new_exp and new_exp < new_issue:
         raise HTTPException(
-            status_code=422,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="expiration_date ne peut pas être antérieure à issue_date.",
         )
 
@@ -80,16 +92,17 @@ async def delete_certification(
     current_admin: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    cert = await db.execute(
+    result = await db.execute(
         select(Certification).where(
             Certification.id == certification_id,
             Certification.profile_id == current_admin.profile.id,
         )
-    ).scalar_one_or_none()
+    )
+    cert = result.scalar_one_or_none()
 
     if not cert:
         raise HTTPException(
-            status_code=404, 
+            status_code=status.HTTP_404_NOT_FOUND, 
             detail="Certification introuvable."
         )
     await db.delete(cert)

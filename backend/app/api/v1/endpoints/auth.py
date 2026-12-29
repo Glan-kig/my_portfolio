@@ -17,9 +17,10 @@ async def login(
     db: AsyncSession = Depends(get_db)
 ) -> Any:
 
-    user = await db.execute(
+    result = await db.execute(
         select(User).where(User.email == payload.email)
-    ).scalar_one_or_none()
+    )
+    user = result.scalar_one_or_none()
 
     if user is None:
         raise HTTPException(

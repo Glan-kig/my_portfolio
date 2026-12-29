@@ -17,7 +17,8 @@ router = APIRouter()
 async def list_languages(
     db: AsyncSession = Depends(get_db)
 ) -> Any:
-    return await db.execute(select(Language)).scalars().all()
+    result = await db.execute(select(Language))
+    return result.scalars().all()
 
 
 @router.post("", response_model=LanguageRead, status_code=status.HTTP_201_CREATED)
@@ -54,12 +55,13 @@ async def update_language(
     db: AsyncSession = Depends(get_db),
 ) -> Any:
 
-    lang = await db.execute(
+    result = await db.execute(
         select(Language).where(
             Language.id == language_id, 
             Language.profile_id == current_admin.profile.id
         )
-    ).scalar_one_or_none()
+    )
+    lang = result.scalar_one_or_none()
 
     if not lang:
         raise HTTPException(
@@ -83,12 +85,13 @@ async def delete_language(
     db: AsyncSession = Depends(get_db),
 ) -> None:
 
-    lang = await db.execute(
+    result = await db.execute(
         select(Language).where(
             Language.id == language_id, 
             Language.profile_id == current_admin.profile.id
         )
-    ).scalar_one_or_none()
+    )
+    lang = result.scalar_one_or_none()
 
     if not lang:
         raise HTTPException(

@@ -3,7 +3,7 @@ from fastapi import APIRouter
 from app.api.v1.endpoints import (
     auth, profile, project, skill,
     language, experience, education,
-    hobby, certification
+    hobby, certification, contact
 )
 
 api_router = APIRouter()
@@ -67,4 +67,10 @@ api_router.include_router(
     certification.router,
     prefix="/certifications",
     tags=["Certifications"]
+)
+
+api_router.include_router(
+    contact.router,
+    prefix="/contacts",
+    tags=["Contacts"]
 )

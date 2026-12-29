@@ -17,7 +17,8 @@ router = APIRouter()
 async def list_hobbies(
     db: AsyncSession = Depends(get_db)
 ) -> Any:
-    return await db.execute(select(Hobby)).scalars().all()
+    result = await db.execute(select(Hobby))
+    return result.scalars().all()
 
 
 @router.post("", response_model=HobbyRead, status_code=status.HTTP_201_CREATED)
@@ -54,12 +55,13 @@ async def update_hobby(
     db: AsyncSession = Depends(get_db),
 ) -> Any:
 
-    hobby = await db.execute(
+    result = await db.execute(
         select(Hobby).where(
             Hobby.id == hobby_id, 
             Hobby.profile_id == current_admin.profile.id
         )
-    ).scalar_one_or_none()
+    )
+    hobby = result.scalar_one_or_none()
 
     if not hobby:
         raise HTTPException(
@@ -83,12 +85,13 @@ async def delete_hobby(
     db: AsyncSession = Depends(get_db),
 ) -> None:
 
-    hobby = await db.execute(
+    result = await db.execute(
         select(Hobby).where(
-            Hobby.id == hobby_id, 
+            Hobby.id == hobby_id,
             Hobby.profile_id == current_admin.profile.id
         )
-    ).scalar_one_or_none()
+    )
+    hobby = result.scalar_one_or_none()
 
     if not hobby:
         raise HTTPException(
