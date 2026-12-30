@@ -5,3 +5,4 @@ __pycache__
 openai.json
 .coverage
 .pytest_cache
+node_modules
